@@ -241,7 +241,7 @@ export default function SupportFormPage() {
 
   try {
     const res = await fetch(
-      "http://127.0.0.1:8000/api/posts/support-requests/",
+      "https://egerconnectbackend.onrender.com/api/posts/support-requests/",
       {
         method: "POST",
         headers: {
