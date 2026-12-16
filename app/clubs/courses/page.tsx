@@ -16,7 +16,7 @@ export default function CoursesPage() {
   useEffect(() => {
     const fetchClubs = async () => {
       try {
-        const res = await fetch("http://127.0.0.1:8000/api/posts/clubs/");
+        const res = await fetch("https://egerconnectbackend.onrender.com/api/posts/clubs/");
         const data = await res.json();
 
         const courses = data

@@ -29,7 +29,7 @@ export default function LoginPage() {
     };
 
     try {
-      const res = await fetch("http://127.0.0.1:8000/api/auth/token/", {
+      const res = await fetch("https://egerconnectbackend.onrender.com/api/auth/token/", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
@@ -73,6 +73,7 @@ const decoded = jwtDecode<DecodedToken>(result.access);
       setLoading(false);
     }
   };
+  
 
   return (
   <section className="min-h-screen flex bg-[#F9F9F9] relative overflow-hidden items-center justify-center">
@@ -110,7 +111,7 @@ const decoded = jwtDecode<DecodedToken>(result.access);
           {/* Registration No */}
           <div className="flex flex-col relative">
             <label className="text-sm font-medium text-gray-700 mb-1">
-              Registration No
+              Student Email
             </label>
             <div className="relative">
               {/* Icon */}

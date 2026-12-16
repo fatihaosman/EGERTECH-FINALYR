@@ -1,14 +1,17 @@
 "use client";
 
-import { 
-  Clock, CheckCircle, XCircle,
-  Home, Wallet, Utensils, BookOpen
+import {
+  CheckCircle,
+  XCircle,
+  Home,
 } from "lucide-react";
+
 import { useEffect, useState, useMemo } from "react";
 import Link from "next/link";
 import ImageGallery from "@/components/ImgGallery/ImgGallery";
 import Image from "next/image";
 
+/* ================= TYPES ================= */
 type ScholarshipType = {
   id: number;
   title: string;
@@ -22,224 +25,289 @@ type GalleryItem = {
   date: string;
   alt: string;
   title: string;
-  year: number;
   academicYear: string;
 };
 
+/* ================= PAGE ================= */
 export default function StudentSupportPage() {
   const [scholarships, setScholarships] = useState<GalleryItem[]>([]);
+  const [requests, setRequests] = useState<any[]>([]);
+
   const [query, setQuery] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
   const [showSuggestions, setShowSuggestions] = useState(false);
-  const [selectedYear, setSelectedYear] = useState(getCurrentAcademicYear());
-  const [selectedMonth, setSelectedMonth] = useState("All"); // month filter
-  const [requests, setRequests] = useState<any[]>([]);
 
-  // HELPER: Current academic year
+  const [selectedYear, setSelectedYear] = useState(getCurrentAcademicYear());
+  const [selectedMonth, setSelectedMonth] = useState("All");
+
+  /* ================= HELPERS ================= */
   function getCurrentAcademicYear() {
     const now = new Date();
     const year = now.getFullYear();
-    const month = now.getMonth(); // 0 = Jan, 7 = Aug
+    const month = now.getMonth();
     return month >= 7 ? `${year}-${year + 1}` : `${year - 1}-${year}`;
   }
 
-  // FETCH SCHOLARSHIPS
+  /* ================= FETCH SCHOLARSHIPS ================= */
   useEffect(() => {
     const fetchScholarships = async () => {
       try {
-        const res = await fetch("http://127.0.0.1:8000/api/posts/scholarships/");
+        const res = await fetch("https://egerconnectbackend.onrender.com/api/posts/support-requests/");
         const data: ScholarshipType[] = await res.json();
 
         const formatted: GalleryItem[] = data.map((item) => {
           const dateObj = new Date(item.created_at);
           const year = dateObj.getFullYear();
           const month = dateObj.getMonth();
-          const academicYear = month >= 7 ? `${year}-${year + 1}` : `${year - 1}-${year}`;
+          const academicYear =
+            month >= 7 ? `${year}-${year + 1}` : `${year - 1}-${year}`;
 
           return {
             src: item.image,
-            date: dateObj.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }),
-            alt: item.title || "Scholarship notice",
-            title: item.title || "",
-            year,
+            date: dateObj.toLocaleDateString("en-US", {
+              month: "short",
+              day: "numeric",
+              year: "numeric",
+            }),
+            alt: item.title,
+            title: item.title,
             academicYear,
           };
         });
 
-        // Sort newest first
-        formatted.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
         setScholarships(formatted);
       } catch (err) {
-        console.error("Failed to load scholarships", err);
+        console.error(err);
       }
     };
 
     fetchScholarships();
   }, []);
 
-  // DEBOUNCE SEARCH INPUT
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setSearchTerm(query);
-      setShowSuggestions(query.length > 0);
-    }, 300);
-
-    return () => clearTimeout(timer);
-  }, [query]);
-
-  // UNIQUE YEARS FOR FILTER
-  const years = useMemo(() => {
-    const uniqueYears = Array.from(new Set(scholarships.map(s => s.academicYear))).sort().reverse();
-    return ["All", ...uniqueYears];
-  }, [scholarships]);
-
-  // UNIQUE MONTHS BASED ON SELECTED YEAR
-  const months = useMemo(() => {
-    const monthNames = ["All","Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
-    if (selectedYear === "All") return monthNames;
-    const filteredByYear = scholarships.filter(s => s.academicYear === selectedYear);
-    const uniqueMonths = Array.from(new Set(filteredByYear.map(s => new Date(s.date).getMonth() + 1)));
-    return ["All", ...uniqueMonths.map(m => monthNames[m])];
-  }, [scholarships, selectedYear]);
-
-  // FILTER SCHOLARSHIPS BASED ON SEARCH + YEAR + MONTH
-  const filteredScholarships = useMemo(() => {
-    const monthNames = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
-    return scholarships.filter(item => {
-      const matchesQuery = item.title.toLowerCase().includes(query.toLowerCase());
-      const matchesYear = selectedYear === "All" || item.academicYear === selectedYear;
-      const itemMonthIndex = new Date(item.date).getMonth();
-      const matchesMonth = selectedMonth === "All" || selectedMonth === monthNames[itemMonthIndex];
-      return matchesQuery && matchesYear && matchesMonth;
-    });
-  }, [scholarships, query, selectedYear, selectedMonth]);
-
-  // SEARCH SUGGESTIONS
-  const suggestions = useMemo(() => {
-    return scholarships
-      .filter(item => item.title.toLowerCase().includes(searchTerm.toLowerCase()) &&
-                      (selectedYear === "All" || item.academicYear === selectedYear))
-      .slice(0, 5);
-  }, [scholarships, searchTerm, selectedYear]);
-
-  // FETCH USER SUPPORT REQUESTS
+  /* ================= FETCH REQUESTS ================= */
   useEffect(() => {
     const fetchRequests = async () => {
       const token = localStorage.getItem("authToken");
       if (!token) return;
 
       try {
-        const res = await fetch("http://127.0.0.1:8000/api/posts/support-requests/", {
-          headers: { Authorization: `Bearer ${token}` },
-        });
+        const res = await fetch(
+          "http://127.0.0.1:8000/api/posts/support-requests/",
+          {
+            headers: { Authorization: `Bearer ${token}` },
+          }
+        );
+
         const data = await res.json();
         setRequests(data);
       } catch (err) {
-        console.error("Failed to load support requests", err);
+        console.error(err);
       }
     };
 
     fetchRequests();
   }, []);
 
+  /* ================= DEBOUNCE SEARCH ================= */
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setSearchTerm(query);
+      setShowSuggestions(query.length > 0);
+    }, 250);
+
+    return () => clearTimeout(timer);
+  }, [query]);
+
+  /* ================= FILTERS ================= */
+  const years = useMemo(() => {
+    const unique = Array.from(
+      new Set(scholarships.map((s) => s.academicYear))
+    ).sort().reverse();
+
+    return ["All", ...unique];
+  }, [scholarships]);
+
+  const filteredScholarships = useMemo(() => {
+    return scholarships.filter((item) => {
+      const matchesQuery =
+        item.title.toLowerCase().includes(query.toLowerCase());
+
+      const matchesYear =
+        selectedYear === "All" || item.academicYear === selectedYear;
+
+      return matchesQuery && matchesYear;
+    });
+  }, [scholarships, query, selectedYear]);
+
+  /* ================= SUGGESTIONS ================= */
+  const suggestions = useMemo(() => {
+    if (!searchTerm) return [];
+
+    return scholarships
+      .filter((item) =>
+        item.title.toLowerCase().includes(searchTerm.toLowerCase())
+      )
+      .slice(0, 5);
+  }, [scholarships, searchTerm]);
+
+  /* ================= STATUS UI ================= */
+  const getStatusUI = (status: string) => {
+    if (status === "accepted") {
+      return {
+        icon: <CheckCircle className="text-green-600" size={20} />,
+        bg: "bg-green-100",
+        text: "text-green-700",
+        label: "Reviewed",
+      };
+    }
+
+    if (status === "declined") {
+      return {
+        icon: <XCircle className="text-red-600" size={20} />,
+        bg: "bg-red-100",
+        text: "text-red-700",
+        label: "Rejected",
+      };
+    }
+
+    return {
+      icon: <Home className="text-blue-600" size={20} />,
+      bg: "bg-blue-100",
+      text: "text-blue-700",
+      label: "Pending",
+    };
+  };
+
+  /* ================= UI ================= */
   return (
     <section className="w-full min-h-screen bg-white py-8">
       <div className="max-w-6xl mx-auto px-4 space-y-16">
+
         {/* HEADER */}
-        <div className="mb-4">
-          <h1 className="text-xl sm:text-2xl font-heading font-semibold text-black">
-            Scholarships & Bursaries
+        <div>
+          <h1 className="text-2xl font-semibold">
+            Scholarships & Support
           </h1>
-          <p className="text-sm text-gray-500 mt-1">
-            Explore available financial support opportunities for students
+          <p className="text-sm text-gray-500">
+            Financial aid and student assistance platform
           </p>
         </div>
 
-        {/* SEARCH + YEAR + MONTH FILTER */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:gap-4 mb-6">
-          <div className="relative flex-1">
+        {/* ================= SEARCH + FILTERS ================= */}
+        <div className="flex flex-col sm:flex-row gap-3 relative">
+
+          <div className="flex-1 relative">
             <input
-              type="text"
-              placeholder="Search scholarships by title... EUASA BURSARY"
+              className="border px-3 py-2 rounded-md w-full"
+              placeholder="Search scholarships (e.g. EUASA bursary, fees help...)"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-brand"
             />
 
+            {/* SUGGESTIONS DROPDOWN */}
             {showSuggestions && suggestions.length > 0 && (
-              <ul className="absolute top-full left-0 right-0 bg-white border border-gray-300 rounded-md shadow-md mt-1 z-50 max-h-60 overflow-auto">
-                {suggestions.map((item, index) => (
-                  <li
-                    key={index}
-                    className="px-4 py-2 hover:bg-gray-100 cursor-pointer flex justify-between text-sm"
+              <div className="absolute z-50 bg-white border w-full mt-1 rounded-md shadow-md">
+                {suggestions.map((item) => (
+                  <div
+                    key={item.title}
+                    className="px-3 py-2 hover:bg-gray-100 cursor-pointer text-sm flex justify-between"
                     onClick={() => {
                       setQuery(item.title);
                       setShowSuggestions(false);
                     }}
                   >
                     <span>{item.title}</span>
-                    <span className="text-gray-400 text-xs">{item.date}</span>
-                  </li>
+                    <span className="text-xs text-gray-400">
+                      {item.date}
+                    </span>
+                  </div>
                 ))}
-              </ul>
+              </div>
             )}
           </div>
 
-          {/* YEAR FILTER */}
           <select
+            className="border px-3 py-2 rounded-md"
             value={selectedYear}
-            onChange={(e) => {
-              setSelectedYear(e.target.value);
-              setSelectedMonth("All"); // reset month
-            }}
-            className="border border-gray-300 rounded-lg px-4 py-2 mt-2 sm:mt-0 focus:outline-none focus:ring-2 focus:ring-brand"
+            onChange={(e) => setSelectedYear(e.target.value)}
           >
-            {years.map((year, idx) => (
-              <option key={idx} value={year}>{year}</option>
+            {years.map((y, i) => (
+              <option key={i} value={y}>{y}</option>
             ))}
           </select>
 
-          {/* MONTH FILTER */}
-          <select
-            value={selectedMonth}
-            onChange={(e) => setSelectedMonth(e.target.value)}
-            className="border border-gray-300 rounded-lg px-4 py-2 mt-2 sm:mt-0 focus:outline-none focus:ring-2 focus:ring-brand"
-          >
-            {months.map((month, idx) => (
-              <option key={idx} value={month}>{month}</option>
-            ))}
-          </select>
         </div>
 
-        {/* SCHOLARSHIPS GALLERY */}
+        {/* SCHOLARSHIPS */}
         <ImageGallery items={filteredScholarships} />
 
-        {/* SUPPORT FORM SECTION */}
+        {/* SUPPORT FORM + IMAGE (RESTORED STYLE) */}
         <div className="relative max-w-2xl">
           <div className="relative z-10 space-y-4">
-            <h2 className="text-lg sm:text-xl font-semibold text-black mb-2">
-              Having trouble with fees or payments?
+            <h2 className="text-lg font-semibold">
+              Having trouble with fees or accommodation?
             </h2>
-            <p className="text-sm sm:text-base text-gray-700 leading-relaxed">
-              If you are experiencing challenges with school fees, accommodation,
-              or other study-related payments, this form allows you to share your
-              situation so that available student support options can be considered.
+
+            <p className="text-sm text-gray-600">
+              Submit a support request and admin will review it.
             </p>
+
             <Link
               href="/support/form"
-              className="inline-block mt-4 bg-brand-danger text-white px-6 py-2 rounded-md text-sm font-semibold hover:opacity-90 transition"
+              className="inline-block bg-red-500 text-white px-5 py-2 rounded-md text-sm"
             >
               Fill Support Form
             </Link>
           </div>
+
+          {/* RESTORED SIDE IMAGE */}
           <Image
             src="/slantrectangle.png"
             alt=""
             width={140}
             height={20}
-            className="absolute bottom-9 left-0 z-0 pointer-events-none"
+            className="absolute bottom-6 left-0 z-0 pointer-events-none"
           />
         </div>
+
+        {/* ================= SUPPORT REQUESTS ================= */}
+        {requests.length > 0 && (
+          <div className="space-y-4">
+            <h3 className="text-lg font-semibold">
+              Your Support Requests
+            </h3>
+
+            {requests.map((req) => {
+              const ui = getStatusUI(req.status);
+
+              return (
+                <div
+                  key={req.id}
+                  className="flex items-center gap-4 p-4 border border-gray-200 rounded-md + shadow-sm"
+                >
+                  <div className={`w-10 h-10 flex items-center justify-center rounded-full ${ui.bg}`}>
+                    {ui.icon}
+                  </div>
+
+                  <div className="flex-1">
+                    <p className="font-semibold">
+                      {req.type_of_need}
+                    </p>
+
+                    <p className="text-xs text-gray-500">
+                      {new Date(req.created_at).toDateString()}
+                    </p>
+
+                    <span className={`text-xs font-semibold ${ui.text}`}>
+                      {ui.label}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
       </div>
     </section>
   );

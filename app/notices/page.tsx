@@ -32,7 +32,7 @@ export default function NoticesPage() {
   useEffect(() => {
     const fetchNotices = async () => {
       try {
-        const res = await fetch("http://127.0.0.1:8000/api/posts/notices/");
+        const res = await fetch("https://egerconnectbackend.onrender.com/api/posts/notices/");
         const data = await res.json();
         setRawNotices(data);
       } catch (err) {

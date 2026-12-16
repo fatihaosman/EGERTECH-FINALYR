@@ -30,7 +30,7 @@ export default function EventsPage() {
   useEffect(() => {
     const fetchEvents = async () => {
       try {
-        const res = await fetch("http://127.0.0.1:8000/api/posts/events/");
+        const res = await fetch("https://egerconnectbackend.onrender.com/api/posts/events/");
         const data = await res.json();
         setEvents(data);
       } catch (err) {

@@ -23,7 +23,7 @@ export default function ClubsPage() {
       return;
     }
     try {
-      const res = await fetch(`http://127.0.0.1:8000/api/posts/clubs/?search=${searchQuery}`);
+      const res = await fetch(`https://egerconnectbackend.onrender.com/api/posts/clubs/?search=${encodeURIComponent(searchQuery)}`);
       const data = await res.json();
       const mapped = data.map((club: any) => ({
         name: club.name,

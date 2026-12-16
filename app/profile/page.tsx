@@ -8,7 +8,7 @@ export default function ProfilePage() {
   useEffect(() => {
     const token = localStorage.getItem("authToken");
 
-    fetch("http://127.0.0.1:8000/api/auth/profile/", {
+    fetch("	https://egerconnectbackend.onrender.com/api/auth/profile/", {
       headers: {
         Authorization: `Bearer ${token}`,
       },

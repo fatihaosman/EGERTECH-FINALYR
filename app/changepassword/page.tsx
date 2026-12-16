@@ -9,7 +9,7 @@ export default function ChangePasswordPage() {
   const handleSubmit = async () => {
     const token = localStorage.getItem("authToken");
 
-    const res = await fetch("http://127.0.0.1:8000/api/auth/change-password/", {
+    const res = await fetch("https://egerconnectbackend.onrender.com/api/auth/change-password/", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

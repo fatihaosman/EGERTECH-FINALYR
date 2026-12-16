@@ -35,7 +35,7 @@ export default function LostAndFoundPage() {
   useEffect(() => {
     const fetchLostItems = async () => {
       try {
-        const res = await fetch("http://127.0.0.1:8000/api/posts/lost-found/");
+        const res = await fetch("https://egerconnectbackend.onrender.com/api/posts/lost-found/");
         const data = await res.json();
         setRawItems(data);
       } catch (err) {
